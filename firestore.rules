@@ -1,0 +1,371 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isVerified() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        request.auth.token.email == 'hggh87t@gmail.com'
+      );
+    }
+
+    function isInstructor() {
+      return isVerified() &&
+        exists(/databases/$(database)/documents/directory/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/directory/$(request.auth.uid)).data.role == 'instructor';
+    }
+
+    function isValidDepartment(dept) {
+      return dept is string && dept in ['engineering', 'cs', 'management'];
+    }
+
+    // --- Validation Blueprints ---
+    function isValidUser(data) {
+      return data.keys().hasAll([
+        'uid', 'fullName', 'fullNameAr', 'email', 'phone', 'nationalId',
+        'academicId', 'role', 'department', 'academicYear', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'uid', 'fullName', 'fullNameAr', 'email', 'phone', 'nationalId',
+        'academicId', 'role', 'department', 'academicYear', 'createdAt', 'updatedAt'
+      ]) &&
+      isValidId(data.uid) &&
+      data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 120 &&
+      data.fullNameAr is string && data.fullNameAr.size() <= 120 &&
+      data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+      data.phone is string && data.phone.size() <= 30 &&
+      data.nationalId is string && data.nationalId.size() <= 30 &&
+      data.academicId is string && data.academicId.size() >= 2 && data.academicId.size() <= 32 && data.academicId.matches('^[a-zA-Z0-9_\\-]+$') &&
+      data.role is string && data.role in ['student', 'instructor', 'admin'] &&
+      isValidDepartment(data.department) &&
+      data.academicYear is int && data.academicYear >= 0 && data.academicYear <= 4 &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidDirectoryEntry(data) {
+      return data.keys().hasAll([
+        'uid', 'fullName', 'fullNameAr', 'academicId', 'role',
+        'department', 'academicYear', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'uid', 'fullName', 'fullNameAr', 'academicId', 'role',
+        'department', 'academicYear', 'createdAt', 'updatedAt'
+      ]) &&
+      isValidId(data.uid) &&
+      data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 120 &&
+      data.fullNameAr is string && data.fullNameAr.size() <= 120 &&
+      data.academicId is string && data.academicId.size() >= 2 && data.academicId.size() <= 32 && data.academicId.matches('^[a-zA-Z0-9_\\-]+$') &&
+      data.role is string && data.role in ['student', 'instructor', 'admin'] &&
+      isValidDepartment(data.department) &&
+      data.academicYear is int && data.academicYear >= 0 && data.academicYear <= 4 &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidAdminMarker(data) {
+      return data.keys().hasAll(['uid', 'email', 'createdAt']) &&
+      data.keys().hasOnly(['uid', 'email', 'createdAt']) &&
+      isValidId(data.uid) &&
+      data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+      data.createdAt is timestamp;
+    }
+
+    function isValidCourse(data) {
+      return data.keys().hasAll([
+        'id', 'code', 'title', 'titleAr', 'department', 'credits',
+        'semester', 'schedule', 'room', 'instructorId', 'instructorName',
+        'instructorNameAr', 'capacity', 'status', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'id', 'code', 'title', 'titleAr', 'department', 'credits',
+        'semester', 'schedule', 'room', 'instructorId', 'instructorName',
+        'instructorNameAr', 'capacity', 'status', 'createdAt', 'updatedAt'
+      ]) &&
+      isValidId(data.id) &&
+      data.code is string && data.code.size() >= 2 && data.code.size() <= 20 && data.code.matches('^[A-Z0-9-]+$') &&
+      data.title is string && data.title.size() >= 2 && data.title.size() <= 140 &&
+      data.titleAr is string && data.titleAr.size() >= 2 && data.titleAr.size() <= 140 &&
+      isValidDepartment(data.department) &&
+      data.credits is int && data.credits >= 1 && data.credits <= 6 &&
+      data.semester is string && data.semester.size() >= 3 && data.semester.size() <= 40 &&
+      data.schedule is string && data.schedule.size() >= 3 && data.schedule.size() <= 80 &&
+      data.room is string && data.room.size() >= 2 && data.room.size() <= 40 &&
+      isValidId(data.instructorId) &&
+      data.instructorName is string && data.instructorName.size() >= 2 && data.instructorName.size() <= 120 &&
+      data.instructorNameAr is string && data.instructorNameAr.size() <= 120 &&
+      data.capacity is int && data.capacity >= 1 && data.capacity <= 500 &&
+      data.status is string && data.status in ['open', 'closed'] &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidEnrollment(data) {
+      return data.keys().hasAll([
+        'id', 'studentId', 'studentName', 'studentNameAr', 'studentAcademicId',
+        'courseId', 'courseCode', 'courseTitle', 'courseTitleAr', 'instructorId',
+        'department', 'credits', 'semester', 'status',
+        'midtermScore', 'courseworkScore', 'finalScore', 'totalScore',
+        'letterGrade', 'attendanceRate', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'id', 'studentId', 'studentName', 'studentNameAr', 'studentAcademicId',
+        'courseId', 'courseCode', 'courseTitle', 'courseTitleAr', 'instructorId',
+        'department', 'credits', 'semester', 'status',
+        'midtermScore', 'courseworkScore', 'finalScore', 'totalScore',
+        'letterGrade', 'attendanceRate', 'createdAt', 'updatedAt'
+      ]) &&
+      isValidId(data.id) &&
+      isValidId(data.studentId) &&
+      data.studentName is string && data.studentName.size() >= 2 && data.studentName.size() <= 120 &&
+      data.studentNameAr is string && data.studentNameAr.size() <= 120 &&
+      data.studentAcademicId is string && data.studentAcademicId.size() >= 2 && data.studentAcademicId.size() <= 32 && data.studentAcademicId.matches('^[a-zA-Z0-9_\\-]+$') &&
+      isValidId(data.courseId) &&
+      data.courseCode is string && data.courseCode.size() >= 2 && data.courseCode.size() <= 20 &&
+      data.courseTitle is string && data.courseTitle.size() >= 2 && data.courseTitle.size() <= 140 &&
+      data.courseTitleAr is string && data.courseTitleAr.size() >= 2 && data.courseTitleAr.size() <= 140 &&
+      isValidId(data.instructorId) &&
+      isValidDepartment(data.department) &&
+      data.credits is int && data.credits >= 1 && data.credits <= 6 &&
+      data.semester is string && data.semester.size() >= 3 && data.semester.size() <= 40 &&
+      data.status is string && data.status in ['enrolled', 'completed', 'dropped'] &&
+      data.midtermScore is number && data.midtermScore >= 0 && data.midtermScore <= 30 &&
+      data.courseworkScore is number && data.courseworkScore >= 0 && data.courseworkScore <= 20 &&
+      data.finalScore is number && data.finalScore >= 0 && data.finalScore <= 50 &&
+      data.totalScore is number && data.totalScore >= 0 && data.totalScore <= 100 &&
+      data.letterGrade is string && data.letterGrade in ['In Progress', 'A+', 'A', 'A-', 'B+', 'B', 'B-', 'C+', 'C', 'D', 'F', 'W'] &&
+      data.attendanceRate is number && data.attendanceRate >= 0 && data.attendanceRate <= 100 &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidAnnouncement(data) {
+      return data.keys().hasAll([
+        'id', 'title', 'titleAr', 'body', 'bodyAr', 'category', 'department',
+        'authorId', 'authorName', 'authorNameAr', 'authorRole', 'pinned',
+        'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'id', 'title', 'titleAr', 'body', 'bodyAr', 'category', 'department',
+        'authorId', 'authorName', 'authorNameAr', 'authorRole', 'pinned',
+        'createdAt', 'updatedAt'
+      ]) &&
+      isValidId(data.id) &&
+      data.title is string && data.title.size() >= 3 && data.title.size() <= 160 &&
+      data.titleAr is string && data.titleAr.size() >= 3 && data.titleAr.size() <= 160 &&
+      data.body is string && data.body.size() >= 5 && data.body.size() <= 2000 &&
+      data.bodyAr is string && data.bodyAr.size() >= 5 && data.bodyAr.size() <= 2000 &&
+      data.category is string && data.category in ['academic', 'exam', 'registration', 'general'] &&
+      data.department is string && data.department in ['all', 'engineering', 'cs', 'management'] &&
+      isValidId(data.authorId) &&
+      data.authorName is string && data.authorName.size() >= 2 && data.authorName.size() <= 120 &&
+      data.authorNameAr is string && data.authorNameAr.size() <= 120 &&
+      data.authorRole is string && data.authorRole in ['admin', 'instructor'] &&
+      data.pinned is bool &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidSystemSentinel(data) {
+      return data.keys().hasAll(['seeded', 'seededBy', 'createdAt']) &&
+      data.keys().hasOnly(['seeded', 'seededBy', 'createdAt']) &&
+      data.seeded is bool &&
+      isValidId(data.seededBy) &&
+      data.createdAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+
+    // 1. Private User Accounts (PII isolated to owner & admin)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin() && existing().role in ['student', 'instructor', 'admin'];
+      allow create: if isVerified() && isValidId(userId) && isValidUser(incoming()) && (
+        (isOwner(userId) && incoming().uid == userId && incoming().role in ['student', 'instructor'] &&
+          incoming().createdAt == request.time && incoming().updatedAt == request.time) ||
+        (isAdmin() && incoming().uid == userId && incoming().createdAt == request.time && incoming().updatedAt == request.time)
+      );
+      allow update: if isVerified() && isValidId(userId) && isValidUser(incoming()) && (
+        (isAdmin() && incoming().uid == existing().uid && incoming().createdAt == existing().createdAt && incoming().updatedAt == request.time) ||
+        (isOwner(userId) &&
+          incoming().uid == existing().uid &&
+          incoming().role == existing().role &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'fullNameAr', 'phone', 'nationalId', 'department', 'academicYear', 'updatedAt']))
+      );
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    // 2. Non-PII Academic Directory
+    match /directory/{userId} {
+      allow get: if isSignedIn() && isValidId(userId);
+      allow list: if isSignedIn() && existing().role in ['student', 'instructor', 'admin'];
+      allow create: if isVerified() && isValidId(userId) && isValidDirectoryEntry(incoming()) && (
+        (isOwner(userId) && incoming().uid == userId && incoming().role in ['student', 'instructor'] &&
+          incoming().createdAt == request.time && incoming().updatedAt == request.time) ||
+        (isAdmin() && incoming().uid == userId && incoming().createdAt == request.time && incoming().updatedAt == request.time)
+      );
+      allow update: if isVerified() && isValidId(userId) && isValidDirectoryEntry(incoming()) && (
+        (isAdmin() && incoming().uid == existing().uid && incoming().createdAt == existing().createdAt && incoming().updatedAt == request.time) ||
+        (isOwner(userId) &&
+          incoming().uid == existing().uid &&
+          incoming().role == existing().role &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'fullNameAr', 'department', 'academicYear', 'updatedAt']))
+      );
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    // 3. Trusted Admin Markers
+    match /admins/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin() && existing().uid is string;
+      allow create: if isValidId(userId) && isAdmin() && isValidAdminMarker(incoming()) && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    // 4. Official CHI Courses
+    match /courses/{courseId} {
+      allow get: if isSignedIn() && isValidId(courseId);
+      allow list: if isSignedIn() && existing().status in ['open', 'closed'];
+      allow create: if isVerified() && isValidId(courseId) && isValidCourse(incoming()) &&
+        incoming().id == courseId &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        (isAdmin() || (isInstructor() && incoming().instructorId == request.auth.uid));
+      allow update: if isVerified() && isValidId(courseId) && isValidCourse(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (existing().instructorId == request.auth.uid &&
+            incoming().instructorId == existing().instructorId &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['title', 'titleAr', 'schedule', 'room', 'capacity', 'status', 'updatedAt']))
+        );
+      allow delete: if isValidId(courseId) && isAdmin();
+    }
+
+    // 5. Course Enrollments & Grades
+    match /enrollments/{enrollmentId} {
+      allow get: if isSignedIn() && isValidId(enrollmentId) && (
+        existing().studentId == request.auth.uid ||
+        existing().instructorId == request.auth.uid ||
+        isAdmin()
+      );
+      allow list: if isSignedIn() && (
+        existing().studentId == request.auth.uid ||
+        existing().instructorId == request.auth.uid ||
+        isAdmin()
+      );
+      allow create: if isVerified() && isValidId(enrollmentId) && isValidEnrollment(incoming()) &&
+        incoming().id == enrollmentId &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        exists(/databases/$(database)/documents/courses/$(incoming().courseId)) && (
+          isAdmin() ||
+          (incoming().studentId == request.auth.uid &&
+            incoming().status == 'enrolled' &&
+            incoming().midtermScore == 0 &&
+            incoming().courseworkScore == 0 &&
+            incoming().finalScore == 0 &&
+            incoming().totalScore == 0 &&
+            incoming().letterGrade == 'In Progress' &&
+            incoming().attendanceRate == 100 &&
+            get(/databases/$(database)/documents/courses/$(incoming().courseId)).data.status == 'open' &&
+            get(/databases/$(database)/documents/courses/$(incoming().courseId)).data.instructorId == incoming().instructorId)
+        );
+      allow update: if isVerified() && isValidId(enrollmentId) && isValidEnrollment(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().studentId == existing().studentId &&
+        incoming().courseId == existing().courseId &&
+        incoming().instructorId == existing().instructorId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          // Instructor grading / attendance update
+          (existing().instructorId == request.auth.uid &&
+            existing().status != 'dropped' &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'midtermScore', 'courseworkScore', 'finalScore', 'totalScore',
+              'letterGrade', 'attendanceRate', 'status', 'updatedAt'
+            ])) ||
+          // Student dropping an active enrollment
+          (existing().studentId == request.auth.uid &&
+            existing().status == 'enrolled' &&
+            incoming().status == 'dropped' &&
+            incoming().letterGrade == 'W' &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'letterGrade', 'updatedAt']))
+        );
+      allow delete: if isValidId(enrollmentId) && (
+        isAdmin() || (isVerified() && existing().studentId == request.auth.uid && existing().status == 'enrolled')
+      );
+    }
+
+    // 6. Official CHI Announcements
+    match /announcements/{announcementId} {
+      allow get: if isSignedIn() && isValidId(announcementId);
+      allow list: if isSignedIn() && existing().department in ['all', 'engineering', 'cs', 'management'];
+      allow create: if isVerified() && isValidId(announcementId) && isValidAnnouncement(incoming()) &&
+        incoming().id == announcementId &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time && (
+          (isAdmin() && incoming().authorId == request.auth.uid) ||
+          (isInstructor() && incoming().authorId == request.auth.uid && incoming().authorRole == 'instructor')
+        );
+      allow update: if isVerified() && isValidId(announcementId) && isValidAnnouncement(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().authorId == existing().authorId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (existing().authorId == request.auth.uid &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'titleAr', 'body', 'bodyAr', 'category', 'department', 'pinned', 'updatedAt'
+            ]))
+        );
+      allow delete: if isValidId(announcementId) && (
+        isAdmin() || (isVerified() && existing().authorId == request.auth.uid)
+      );
+    }
+
+    // 7. System Seeding Sentinel
+    match /system/{docId} {
+      allow get: if isSignedIn() && isValidId(docId);
+      allow list: if isAdmin() && existing().seeded is bool;
+      allow create: if isValidId(docId) && isAdmin() && isValidSystemSentinel(incoming()) && incoming().createdAt == request.time;
+      allow update, delete: if false;
+    }
+  }
+}

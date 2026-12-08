@@ -1,0 +1,533 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "Private academic account and personal identity information for a CHI member.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "fullName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "fullNameAr": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 30
+        },
+        "nationalId": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 30
+        },
+        "academicId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 32,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "role": {
+          "type": "string",
+          "enum": ["student", "instructor", "admin"]
+        },
+        "department": {
+          "type": "string",
+          "enum": ["engineering", "cs", "management"]
+        },
+        "academicYear": {
+          "type": "integer"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "fullName",
+        "fullNameAr",
+        "email",
+        "phone",
+        "nationalId",
+        "academicId",
+        "role",
+        "department",
+        "academicYear",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "DirectoryEntry": {
+      "title": "DirectoryEntry",
+      "description": "Non-PII institutional academic directory record for a CHI student, instructor, or admin.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "fullName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "fullNameAr": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 120
+        },
+        "academicId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 32,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "role": {
+          "type": "string",
+          "enum": ["student", "instructor", "admin"]
+        },
+        "department": {
+          "type": "string",
+          "enum": ["engineering", "cs", "management"]
+        },
+        "academicYear": {
+          "type": "integer"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "fullName",
+        "fullNameAr",
+        "academicId",
+        "role",
+        "department",
+        "academicYear",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminMarker": {
+      "title": "AdminMarker",
+      "description": "Trusted marker document granting institutional administrator access.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "createdAt"]
+    },
+    "Course": {
+      "title": "Course",
+      "description": "Official academic course offered at Cairo Higher Institute.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "code": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 20,
+          "pattern": "^[A-Z0-9-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 140
+        },
+        "titleAr": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 140
+        },
+        "department": {
+          "type": "string",
+          "enum": ["engineering", "cs", "management"]
+        },
+        "credits": {
+          "type": "integer"
+        },
+        "semester": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 40
+        },
+        "schedule": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 80
+        },
+        "room": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40
+        },
+        "instructorId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "instructorName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "instructorNameAr": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 120
+        },
+        "capacity": {
+          "type": "integer"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["open", "closed"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "code",
+        "title",
+        "titleAr",
+        "department",
+        "credits",
+        "semester",
+        "schedule",
+        "room",
+        "instructorId",
+        "instructorName",
+        "instructorNameAr",
+        "capacity",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Enrollment": {
+      "title": "Enrollment",
+      "description": "Student enrollment, attendance, and grading record for a CHI course.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "studentId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "studentName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "studentNameAr": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 120
+        },
+        "studentAcademicId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 32,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "courseId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "courseCode": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 20
+        },
+        "courseTitle": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 140
+        },
+        "courseTitleAr": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 140
+        },
+        "instructorId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "department": {
+          "type": "string",
+          "enum": ["engineering", "cs", "management"]
+        },
+        "credits": {
+          "type": "integer"
+        },
+        "semester": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 40
+        },
+        "status": {
+          "type": "string",
+          "enum": ["enrolled", "completed", "dropped"]
+        },
+        "midtermScore": {
+          "type": "number"
+        },
+        "courseworkScore": {
+          "type": "number"
+        },
+        "finalScore": {
+          "type": "number"
+        },
+        "totalScore": {
+          "type": "number"
+        },
+        "letterGrade": {
+          "type": "string",
+          "enum": ["In Progress", "A+", "A", "A-", "B+", "B", "B-", "C+", "C", "D", "F", "W"]
+        },
+        "attendanceRate": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "studentId",
+        "studentName",
+        "studentNameAr",
+        "studentAcademicId",
+        "courseId",
+        "courseCode",
+        "courseTitle",
+        "courseTitleAr",
+        "instructorId",
+        "department",
+        "credits",
+        "semester",
+        "status",
+        "midtermScore",
+        "courseworkScore",
+        "finalScore",
+        "totalScore",
+        "letterGrade",
+        "attendanceRate",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Announcement": {
+      "title": "Announcement",
+      "description": "Official Cairo Higher Institute or departmental academic notice.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "titleAr": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "body": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 2000
+        },
+        "bodyAr": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 2000
+        },
+        "category": {
+          "type": "string",
+          "enum": ["academic", "exam", "registration", "general"]
+        },
+        "department": {
+          "type": "string",
+          "enum": ["all", "engineering", "cs", "management"]
+        },
+        "authorId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "authorName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "authorNameAr": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 120
+        },
+        "authorRole": {
+          "type": "string",
+          "enum": ["admin", "instructor"]
+        },
+        "pinned": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "titleAr",
+        "body",
+        "bodyAr",
+        "category",
+        "department",
+        "authorId",
+        "authorName",
+        "authorNameAr",
+        "authorRole",
+        "pinned",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SystemSentinel": {
+      "title": "SystemSentinel",
+      "description": "Idempotency sentinel documenting whether initial catalog seeding occurred.",
+      "type": "object",
+      "properties": {
+        "seeded": {
+          "type": "boolean"
+        },
+        "seededBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["seeded", "seededBy", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/User" },
+      "description": "Private account profiles containing PII, readable only by the owner or an institute admin."
+    },
+    "/directory/{userId}": {
+      "schema": { "$ref": "#/entities/DirectoryEntry" },
+      "description": "Non-PII institutional directory used by authenticated CHI members to resolve names, roles, and departments."
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminMarker" },
+      "description": "Trusted administrator marker documents."
+    },
+    "/courses/{courseId}": {
+      "schema": { "$ref": "#/entities/Course" },
+      "description": "Official CHI course catalog across Engineering, Computer Science, and Management."
+    },
+    "/enrollments/{enrollmentId}": {
+      "schema": { "$ref": "#/entities/Enrollment" },
+      "description": "Course registrations, attendance, and grades scoped to student, instructor, and admin."
+    },
+    "/announcements/{announcementId}": {
+      "schema": { "$ref": "#/entities/Announcement" },
+      "description": "Official CHI academic announcements and departmental notices."
+    },
+    "/system/{docId}": {
+      "schema": { "$ref": "#/entities/SystemSentinel" },
+      "description": "System initialization sentinel preventing repeated demo catalog seeding."
+    }
+  }
+}

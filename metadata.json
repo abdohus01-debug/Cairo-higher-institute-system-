@@ -1,0 +1,6 @@
+{
+  "name": "CHI Student Portal — Cairo Higher Institute",
+  "description": "Official digital academic portal for Cairo Higher Institute (CHI) for Engineering, Computer Science, and Management.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
